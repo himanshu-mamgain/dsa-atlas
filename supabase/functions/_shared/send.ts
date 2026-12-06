@@ -11,7 +11,9 @@ export function vapid() {
   const publicKey = Deno.env.get("VAPID_PUBLIC_KEY");
   const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
   // Push services contact this address if the site's pushes misbehave.
-  const subject = Deno.env.get("VAPID_SUBJECT") || "mailto:noreply@himanshu-mamgain.github.io";
+  // Push services want a mailto: or https: address; a bare email gets mailto: in front.
+  const raw = Deno.env.get("VAPID_SUBJECT")?.trim() || "noreply@himanshu-mamgain.github.io";
+  const subject = /^(mailto:|https:)/.test(raw) ? raw : `mailto:${raw}`;
   if (!publicKey || !privateKey) return null;
   return { publicKey, privateKey, subject };
 }
