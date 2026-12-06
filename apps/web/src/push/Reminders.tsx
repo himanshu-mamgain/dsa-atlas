@@ -39,7 +39,7 @@ export function Reminders() {
       </p>
       <p className="small">
         Following the daily plan on{" "}
-        <a href="https://studia-hub.netlify.app/today" target="_blank" rel="noreferrer">
+        <a href="https://himanshu-mamgain.github.io/studia/today" target="_blank" rel="noreferrer">
           Studia's Today page
         </a>
         ? It already reminds you at 11:00, 17:00 and 21:30, with your due revisions in the list, so you can leave this off.

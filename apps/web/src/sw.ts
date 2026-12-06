@@ -12,7 +12,7 @@ registerRoute(new NavigationRoute(createHandlerBoundToURL("index.html"), { denyl
 
 // Notion notes (scripts/notion.ts): fresh when online, the last copy when offline.
 registerRoute(
-  ({ url }) => url.origin === self.location.origin && url.pathname.startsWith("/notion/"),
+  ({ url }) => url.origin === self.location.origin && url.pathname.includes("/notion/"),
   new NetworkFirst({ cacheName: "dsa-atlas-notes", networkTimeoutSeconds: 4 }),
 );
 
@@ -35,7 +35,10 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = (event.notification.data as { url?: string })?.url ?? "/";
+  // "/?page=…" is the app's own page: resolve it inside the app's folder (the worker's scope).
+  const wanted = (event.notification.data as { url?: string })?.url ?? "/";
+  const scope = new URL(self.registration.scope);
+  const url = wanted.startsWith("/") && !wanted.startsWith("//") && !wanted.startsWith(scope.pathname) ? new URL(wanted.slice(1), scope).href : wanted;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
       const win = wins[0];

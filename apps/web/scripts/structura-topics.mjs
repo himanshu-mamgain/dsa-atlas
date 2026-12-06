@@ -4,7 +4,7 @@
 // the committed copy is kept and the build carries on.
 import { readFile, writeFile } from "node:fs/promises";
 
-const URL = "https://structura-web.netlify.app/topics.json";
+const URL = "https://himanshu-mamgain.github.io/structura/topics.json";
 const OUT = new globalThis.URL("../src/data/structura-topics.json", import.meta.url);
 
 try {

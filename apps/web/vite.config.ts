@@ -6,7 +6,11 @@ import { fileURLToPath } from "node:url";
 // Monaco's ESM sources, reached directly so we can import only the parts we use.
 const monacoEsm = fileURLToPath(new URL("../../node_modules/monaco-editor/esm/vs", import.meta.url));
 
+// GitHub Pages serves the app from a sub-folder (BASE_PATH=/dsa-atlas/); elsewhere, the root.
+const base = process.env.BASE_PATH ?? "/";
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     VitePWA({
@@ -29,7 +33,8 @@ export default defineConfig({
         theme_color: "#0a0e1a",
         background_color: "#0a0e1a",
         display: "standalone",
-        start_url: "/",
+        start_url: base,
+        scope: base,
         icons: [
           { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
           { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },

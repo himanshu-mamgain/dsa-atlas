@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { withBase } from "./base";
 
 /**
  * Tiny query-string router, like Structura's:
@@ -52,6 +53,7 @@ window.addEventListener("popstate", () => {
 });
 
 export function navigate(href: string, { replace = false } = {}) {
+  href = withBase(href);
   if (replace) history.replaceState(null, "", href);
   else history.pushState(null, "", href);
   current = parse();
@@ -59,7 +61,9 @@ export function navigate(href: string, { replace = false } = {}) {
   if (!replace) window.scrollTo({ top: 0 });
 }
 
-export const hrefFor = (r: Route) => {
+export const hrefFor = (r: Route) => withBase(pathFor(r));
+
+const pathFor = (r: Route) => {
   if (r.name === "home") return "/";
   if (r.name === "problems" && r.structura) return `/?page=problems&structura=${encodeURIComponent(r.structura)}`;
   if (r.name === "problem") return `/?problem=${encodeURIComponent(r.id)}${r.edit ? "&edit=1" : ""}`;
