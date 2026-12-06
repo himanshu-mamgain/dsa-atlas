@@ -11,8 +11,6 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    env:
-      BASE_PATH: /dsa-atlas/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,3 +20,5 @@ jobs:
       - run: npm ci
       - run: npx vitest run
       - run: npm run build
+        env:
+          BASE_PATH: /dsa-atlas/
