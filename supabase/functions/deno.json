@@ -1,0 +1,6 @@
+{
+  "nodeModulesDir": "none",
+  "imports": {
+    "@dsa-atlas/shared": "./_shared/types.ts"
+  }
+}

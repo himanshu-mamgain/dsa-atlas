@@ -43,7 +43,7 @@ npm workspaces, TypeScript, React 19, Vite 8, Motion, Recharts, Dexie (IndexedDB
 | `packages/shared` | Data types shared by the app and (later) the push functions |
 | `packages/review` | Spaced-repetition logic, shared by the app and the reminder function |
 | `packages/complexity` | Big-O parsing, example parsing, input generation, step counting and curve fitting |
-| `netlify/functions` | `push` (`/api/push`: subscribe, unsubscribe, test) and `daily-reminders` (hourly schedule) |
+| `supabase/functions` | Supabase Edge Functions: `dsa-atlas-push` (subscribe, unsubscribe, test), `dsa-atlas-reminders` (hourly timer) and `dsa-atlas-notion-note`; logic in `_shared/`, deployed by `.github/workflows/supabase-functions.yml` |
 
 ## Scripts
 
@@ -58,7 +58,7 @@ npm workspaces, TypeScript, React 19, Vite 8, Motion, Recharts, Dexie (IndexedDB
 ## Roadmap
 
 1. ✅ Problems, approaches, Monaco, offline PWA, complexity graph, compare, spaced repetition
-2. ✅ Netlify push reminders (scheduled function + Web Push + Netlify Blobs)
+2. ✅ Push reminders (Supabase Edge Functions + Web Push; were Netlify Functions)
 3. ✅ Run JavaScript in the browser and measure its complexity (Python via Pyodide later)
 4. Chrome extension to capture problems from LeetCode/GFG
 
@@ -103,9 +103,9 @@ separate chunk, loaded only when this browser is signed in or signing in. Tests:
 
 Same setup as Structura. Each deploy copies your Notion DSA page and its sub-pages into the site (`apps/web/scripts/notion.ts`), encrypted with a passphrase because the site is public. The app shows them under **Notion notes**, in Ctrl+K search, and on matching problems (same title, ignoring anything in brackets, or a Notion link from the checklist). The build also refreshes the Master Checklist from Notion (`scripts/notion-checklist.ts`); ticks there apply to problems you haven't ticked or unticked in the app.
 
-**Save to Notion** on a problem seals the note with the notes key and sends it to `/api/notion-note` (`netlify/functions/notion-note.mts`), which appends it to *<your DSA page> / Notes from DSA Atlas / <problem>*. It shows up in the app after the next deploy.
+**Save to Notion** on a problem seals the note with the notes key and sends it to the `dsa-atlas-notion-note` Edge Function (`VITE_NOTE_URL`; was `netlify/functions/notion-note.mts`), which appends it to *<your DSA page> / Notes from DSA Atlas / <problem>*. It shows up in the app after the next deploy.
 
-Netlify environment variables (scope: Builds and Functions):
+GitHub Actions settings for the build (`NOTION_TOKEN` and `NOTION_PASSPHRASE` as secrets, the rest as variables). Saving back uses the same three values as Supabase function secrets, named `DSA_ATLAS_NOTION_TOKEN`, `DSA_ATLAS_NOTION_ROOT_PAGE_ID` and `DSA_ATLAS_NOTION_PASSPHRASE`:
 
 | Variable | Value |
 | --- | --- |
@@ -120,14 +120,6 @@ Without a token both steps are skipped: the app hides notes and keeps the saved 
 
 ## Deployment
 
-Push reminders need three environment variables on Netlify (Site configuration → Environment variables, scope: Functions), then a redeploy:
-
-| Variable | Value |
-| --- | --- |
-| `VAPID_PUBLIC_KEY` | from `npx web-push generate-vapid-keys` |
-| `VAPID_PRIVATE_KEY` | from the same command; keep it secret, never commit it |
-| `VAPID_SUBJECT` | optional: `mailto:` plus your email (defaults to a noreply address) |
-
-Subscriptions are stored in Netlify Blobs (store `push-subscriptions`).
+Push reminders run on Supabase Edge Functions (`supabase/functions/`), deployed by `.github/workflows/supabase-functions.yml` (Actions variable `SUPABASE_PROJECT_REF`, secret `SUPABASE_ACCESS_TOKEN`). Their secrets live in Supabase (Edge Functions → Secrets): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (from `npx web-push generate-vapid-keys`; one pair for all the Studia apps) and `CRON_SECRET`. Subscriptions are stored in the `push_records` table, and an hourly `pg_cron` timer calls `dsa-atlas-reminders`; both are set up by the studia repo (`supabase/migrations/…_push.sql`, `docs/push.md`). The site finds the functions through `VITE_PUSH_URL` and `VITE_NOTE_URL`.
 
 **Hosting:** GitHub Pages, at https://himanshu-mamgain.github.io/dsa-atlas/. `.github/workflows/pages.yml` builds `main` with `BASE_PATH=/dsa-atlas/` (`apps/web/src/base.ts` adds it to root paths) and publishes `apps/web/dist`; `ci.yml` (**Check**) runs the tests and the build on every pull request. Build settings are GitHub Actions variables and secrets. Netlify went down for good in December 2026; push and Save to Notion move to Supabase Edge Functions (`VITE_PUSH_URL`, `VITE_NOTE_URL`).

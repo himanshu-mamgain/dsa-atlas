@@ -1,47 +1,47 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { handlePush, runReminders, type Message, type Send, type Store, type StoredRegistration } from "./push.ts";
 
-// In-memory stand-in for Netlify Blobs.
-const blobs = new Map<string, unknown>();
-vi.mock("@netlify/blobs", () => ({
-  getStore: () => ({
-    get: async (k: string) => blobs.get(k) ?? null,
-    setJSON: async (k: string, v: unknown) => void blobs.set(k, structuredClone(v)),
-    delete: async (k: string) => void blobs.delete(k),
-    list: async () => ({ blobs: [...blobs.keys()].map((key) => ({ key })) }),
-  }),
-}));
-
-const sent: { endpoint: string; payload: { title: string; body: string; url: string } }[] = [];
-let failWith: number | null = null;
-// Named export only, like the real web-push 4 ESM build (it has no default export).
-vi.mock("web-push", () => ({
-  sendNotification: async (sub: { endpoint: string }, payload: string) => {
-    if (failWith) throw Object.assign(new Error("push error"), { statusCode: failWith });
-    sent.push({ endpoint: sub.endpoint, payload: JSON.parse(payload) });
+// An in-memory stand-in for the push_records table, and a fake sender.
+const rows = new Map<string, StoredRegistration>();
+const store: Store = {
+  get: async (k) => (rows.has(k) ? structuredClone(rows.get(k)!) : null),
+  setJSON: async (k, v) => void rows.set(k, structuredClone(v)),
+  delete: async (k) => void rows.delete(k),
+  async *all() {
+    for (const [key, record] of [...rows]) yield { key, record };
   },
-}));
+};
 
-const { default: push } = await import("./functions/push.mjs");
-const { default: daily } = await import("./functions/daily-reminders.mjs");
+const sent: { endpoint: string; payload: Message }[] = [];
+let failWith: number | null = null;
+const send: Send = async (reg, msg) => {
+  if (failWith === 404 || failWith === 410) return "gone";
+  if (failWith) return "failed";
+  sent.push({ endpoint: reg.subscription.endpoint, payload: msg });
+  return "sent";
+};
+
+let publicKey: string | null = "pub";
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const push = (r: Request) => handlePush(r, { store, send, publicKey, json });
+const daily = () => runReminders({ store, send });
 
 const endpoint = "https://fcm.googleapis.com/fcm/send/abc";
 const subscription = { endpoint, keys: { p256dh: "p", auth: "a" } };
-const req = (method: string, body?: unknown, path = "/api/push") =>
-  new Request(`https://dsa-atz.netlify.app${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+const req = (method: string, body?: unknown, path = "/dsa-atlas-push") =>
+  new Request(`https://example.supabase.co/functions/v1${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 
 describe("push functions", () => {
   beforeEach(() => {
-    blobs.clear();
+    rows.clear();
     sent.length = 0;
     failWith = null;
-    process.env.VAPID_PUBLIC_KEY = "pub";
-    process.env.VAPID_PRIVATE_KEY = "priv";
-    process.env.VAPID_SUBJECT = "mailto:test@example.com";
+    publicKey = "pub";
     vi.useRealTimers();
   });
 
   it("returns 503 without VAPID keys", async () => {
-    delete process.env.VAPID_PRIVATE_KEY;
+    publicKey = null;
     expect((await push(req("GET"))).status).toBe(503);
   });
 
@@ -53,16 +53,16 @@ describe("push functions", () => {
 
     const ok = await push(req("PUT", { subscription, timeZone: "Asia/Kolkata", hour: 9, items: [{ id: "two-sum", title: "Two Sum", nextDue: 0 }] }));
     expect(ok.status).toBe(200);
-    expect(blobs.size).toBe(1);
-    expect([...blobs.keys()][0]).not.toContain("fcm"); // keys are hashes, not endpoints
+    expect(rows.size).toBe(1);
+    expect([...rows.keys()][0]).not.toContain("fcm"); // keys are hashes, not endpoints
 
-    const test = await push(req("POST", { endpoint }, "/api/push/test"));
+    const test = await push(req("POST", { endpoint }, "/dsa-atlas-push/test"));
     expect(test.status).toBe(200);
     expect(sent[0].payload.title).toMatch(/reminders are on/i);
 
     expect((await push(req("DELETE", { endpoint }))).status).toBe(200);
-    expect(blobs.size).toBe(0);
-    expect((await push(req("POST", { endpoint }, "/api/push/test"))).status).toBe(404);
+    expect(rows.size).toBe(0);
+    expect((await push(req("POST", { endpoint }, "/dsa-atlas-push/test"))).status).toBe(404);
   });
 
   it("sends the daily reminder once, at the local hour, and drops dead subscriptions", async () => {
@@ -85,6 +85,6 @@ describe("push functions", () => {
     vi.setSystemTime(Date.UTC(2026, 10, 9, 3, 30)); // next day, browser has dropped the subscription
     failWith = 410;
     await daily();
-    expect(blobs.size).toBe(0);
+    expect(rows.size).toBe(0);
   });
 });

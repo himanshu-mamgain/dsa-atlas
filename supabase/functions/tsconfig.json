@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true
+  },
+  // The logic and its tests. The function files (index.ts, send.ts, store.ts, http.ts) use Deno and
+  // npm: imports, so Deno checks them instead (`deno check` in ci.yml).
+  "include": ["_shared/push.ts", "_shared/notion-note.ts", "_shared/notion-save.ts", "_shared/reminder.ts", "_shared/notes.ts", "_shared/*.test.ts"]
+}
