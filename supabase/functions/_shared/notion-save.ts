@@ -1,6 +1,6 @@
-// What /api/notion-note (netlify/functions/notion-note.mts) accepts and writes,
-// kept free of network code so it can be tested (netlify/notion-save.test.ts).
-// Ported from Structura's netlify/lib/notion-save.ts.
+// What the dsa-atlas-notion-note function accepts and writes,
+// kept free of network code so it can be tested (notion-save.test.ts).
+// Ported from Structura.
 //
 // Only you can save: the app seals each note with the key from the notes
 // passphrase (packages/shared/src/notes.ts), and the function derives the same

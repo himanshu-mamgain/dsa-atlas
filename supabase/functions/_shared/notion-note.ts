@@ -1,19 +1,14 @@
-import type { Config } from "@netlify/functions";
-import { deriveKey, fromBase64, PBKDF2_ITERATIONS, saltFor, unseal } from "../../packages/shared/src/notes";
-import { FOLDER, noteBlocks, pageIdOf, parseNote } from "../lib/notion-save";
-
-// /api/notion-note, called by "Save to Notion" on a problem (apps/web/src/notes/NotesUI.tsx):
+// DSA Atlas's "Save to Notion" (was /api/notion-note on Netlify), kept free of Deno so it can be
+// tested (notion-save.test.ts); the dsa-atlas-notion-note function plugs in the environment.
 //   POST { data }  a note sealed with the notes key; appended to
 //                  <root page> / Notes from DSA Atlas / <problem title> in Notion.
-// Off unless NOTION_TOKEN, NOTION_ROOT_PAGE_ID and NOTION_PASSPHRASE are set. It
-// writes only your notes, only when you save one; it never reads your progress.
-// Ported from Structura's netlify/functions/notion-note.mts.
+// Off unless DSA_ATLAS_NOTION_TOKEN, DSA_ATLAS_NOTION_ROOT_PAGE_ID and DSA_ATLAS_NOTION_PASSPHRASE
+// are set (Supabase function secrets). It writes only your notes, only when you save one; it never
+// reads your progress.
+import { deriveKey, fromBase64, PBKDF2_ITERATIONS, saltFor, unseal } from "./notes.ts";
+import { FOLDER, noteBlocks, pageIdOf, parseNote } from "./notion-save.ts";
 
-export const config: Config = { path: "/api/notion-note" };
-
-const API = process.env.NOTION_API ?? "https://api.notion.com/v1";
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+let API = "https://api.notion.com/v1";
 
 // Deriving the key takes a moment, so a warm function keeps it.
 let keyFor: { root: string; key: Promise<CryptoKey> } | null = null;
@@ -56,10 +51,15 @@ async function childPage(token: string, parent: string, title: string, emoji: st
   return made.id;
 }
 
-export default async (req: Request) => {
-  const token = process.env.NOTION_TOKEN?.trim();
-  const root = pageIdOf(process.env.NOTION_ROOT_PAGE_ID ?? "");
-  const passphrase = process.env.NOTION_PASSPHRASE;
+export async function handleNote(
+  req: Request,
+  env: (name: string) => string | undefined,
+  json: (body: unknown, status?: number) => Response,
+): Promise<Response> {
+  API = env("NOTION_API") ?? "https://api.notion.com/v1";
+  const token = env("DSA_ATLAS_NOTION_TOKEN")?.trim();
+  const root = pageIdOf(env("DSA_ATLAS_NOTION_ROOT_PAGE_ID") ?? "");
+  const passphrase = env("DSA_ATLAS_NOTION_PASSPHRASE");
   if (!token || !root || !passphrase) return json({ error: "Saving to Notion isn't set up on this site." }, 503);
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (Number(req.headers.get("content-length") ?? 0) > 64 * 1024) return json({ error: "Too large" }, 413);
@@ -85,4 +85,4 @@ export default async (req: Request) => {
   } catch (error) {
     return json({ error: `Couldn't save to Notion (${(error as Error).message}). Is the page still shared with the integration?` }, 502);
   }
-};
+}
