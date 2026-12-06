@@ -13,6 +13,7 @@ import {
   type Problem,
   type PublishedIndex,
 } from "@dsa-atlas/shared";
+import { withBase } from "../base";
 
 // Your Notion DSA notes, built into the site by scripts/notion.ts (same format and
 // encryption as Structura's). They're static files under /notion/, read only by this
@@ -40,7 +41,7 @@ async function start() {
   if (started) return;
   started = true;
   try {
-    const res = await fetch("/notion/index.json", { cache: "no-cache" });
+    const res = await fetch(withBase("/notion/index.json"), { cache: "no-cache" });
     // A site built without notes has no file (or answers with the app's page).
     if (!res.ok || !res.headers.get("content-type")?.includes("json")) return set({ status: "none" });
     const published = (await res.json()) as PublishedIndex;
@@ -124,7 +125,7 @@ const files = new Map<string, Promise<NoteFile>>();
 export function loadNote(id: string): Promise<NoteFile> {
   let file = files.get(id);
   if (!file) {
-    file = fetchBytes(`/notion/${id}.${key ? "bin" : "json"}`).then((bytes) => JSON.parse(new TextDecoder().decode(bytes)) as NoteFile);
+    file = fetchBytes(withBase(`/notion/${id}.${key ? "bin" : "json"}`)).then((bytes) => JSON.parse(new TextDecoder().decode(bytes)) as NoteFile);
     file.catch(() => files.delete(id));
     files.set(id, file);
   }
@@ -199,7 +200,7 @@ export async function saveNote(problem: Pick<Problem, "id" | "title">, text: str
   const data = toBase64(await seal(key, new TextEncoder().encode(JSON.stringify(note))));
   let res: Response;
   try {
-    res = await fetch("/api/notion-note", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data }) });
+    res = await fetch((import.meta.env.VITE_NOTE_URL as string | undefined) || withBase("/api/notion-note"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data }) });
   } catch {
     throw new Error("You're offline. Your note is kept here; save it when you're back online.");
   }

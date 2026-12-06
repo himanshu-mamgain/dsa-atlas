@@ -65,7 +65,7 @@ npm workspaces, TypeScript, React 19, Vite 8, Motion, Recharts, Dexie (IndexedDB
 ## Studia account
 
 DSA Atlas shares one account with Structura and Schemata: **Studia**. You sign in with GitHub on
-the Studia site (`studia-hub.netlify.app`), and your data is kept in Supabase (a hosted Postgres
+the Studia site (`https://himanshu-mamgain.github.io/studia/`), and your data is kept in Supabase (a hosted Postgres
 database with sign-in built in), one row per app in the `app_progress` table. The table, its
 security rules and the setup steps live in the `studia` repo (`docs/accounts.md`).
 
@@ -86,13 +86,13 @@ How it syncs (`apps/web/src/account/`):
 - **Size.** The account holds up to 500 KB per app. If your data grows past that, sync stops with
   a message, and everything stays safe on the device.
 
-Netlify environment variables (read at build time):
+GitHub Actions variables (read at build time):
 
 | Variable | Value |
 | --- | --- |
 | `VITE_SUPABASE_URL` | the Supabase Project URL |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | the publishable key: public by design (row-level security decides what each user may read or write). Leave "Contains secret values" unticked, or Netlify's secrets scan stops the build |
-| `VITE_STUDIA_URL` | `https://studia-hub.netlify.app`: sign in and out there |
+| `VITE_STUDIA_URL` | `https://himanshu-mamgain.github.io/studia`: sign in and out there |
 | `VITE_REQUIRE_SIGN_IN` | `true` sends signed-out visitors to Studia's login first, then back to the page they asked for. Offline, the app still opens |
 
 Without the first two the account button is hidden and nothing is loaded. The Supabase code is a
@@ -130,4 +130,4 @@ Push reminders need three environment variables on Netlify (Site configuration â
 
 Subscriptions are stored in Netlify Blobs (store `push-subscriptions`).
 
-Netlify builds with `netlify.toml` (`npm run build -w @dsa-atlas/web`, publishing `apps/web/dist`).
+**Hosting:** GitHub Pages, at https://himanshu-mamgain.github.io/dsa-atlas/. `.github/workflows/pages.yml` builds `main` with `BASE_PATH=/dsa-atlas/` (`apps/web/src/base.ts` adds it to root paths) and publishes `apps/web/dist`; `ci.yml` (**Check**) runs the tests and the build on every pull request. Build settings are GitHub Actions variables and secrets. Netlify went down for good in December 2026; push and Save to Notion move to Supabase Edge Functions (`VITE_PUSH_URL`, `VITE_NOTE_URL`).

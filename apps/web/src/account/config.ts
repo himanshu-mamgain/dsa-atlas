@@ -5,7 +5,7 @@
 //   VITE_SUPABASE_URL               https://<project-ref>.supabase.co
 //   VITE_SUPABASE_PUBLISHABLE_KEY   the project's publishable key: public by design;
 //                                   row-level security decides what each user may touch
-//   VITE_STUDIA_URL                 the Studia site (https://studia-hub.netlify.app): sign in and
+//   VITE_STUDIA_URL                 the Studia site (https://himanshu-mamgain.github.io/studia): sign in and
 //                                   out there, so one login serves every app
 //   VITE_REQUIRE_SIGN_IN            "true": a signed-out visitor is sent to Studia's login first,
 //                                   then straight back to the page they asked for

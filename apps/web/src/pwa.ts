@@ -1,4 +1,5 @@
 import { Workbox } from "workbox-window";
+import { withBase } from "./base";
 
 /**
  * A page still running an old version asks for that version's files (the code viewer, a
@@ -38,7 +39,7 @@ export function registerServiceWorker() {
   if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
   for (const type of ["pointerdown", "keydown", "touchstart"]) addEventListener(type, () => (touched = true), { once: true, passive: true });
 
-  const wb = new Workbox("/sw.js", { type: "module" });
+  const wb = new Workbox(withBase("/sw.js"), { type: "module" });
   wb.addEventListener("waiting", () => wb.messageSkipWaiting());
   // The new version has taken over and removed the old version's files. If you haven't
   // started doing anything yet, load it now; otherwise a missing file triggers the reload.

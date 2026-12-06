@@ -19,6 +19,7 @@ import { AppSwitcher } from "./components/AppSwitcher";
 import { AccountButton } from "./account/AccountButton";
 import { InstallButton } from "./components/InstallButton";
 import { PageBoundary } from "./components/PageBoundary";
+import { withBase } from "./base";
 
 // The five tabs, like Structura's (and Instagram's): along the bottom on phones,
 // in the top bar on desktop.
@@ -85,7 +86,7 @@ export function App() {
       <header className="appbar">
         <a
           className="brand"
-          href="/"
+          href={withBase("/")}
           aria-label="DSA Atlas, home"
           onClick={(e) => {
             e.preventDefault();

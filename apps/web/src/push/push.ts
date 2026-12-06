@@ -5,8 +5,10 @@
 import { liveQuery } from "dexie";
 import type { PushRegistration, ReminderItem } from "@dsa-atlas/shared";
 import { db } from "../db/db";
+import { withBase } from "../base";
 
-const API = "/api/push";
+// The push function: a Supabase Edge Function on GitHub Pages (VITE_PUSH_URL), or the old Netlify Function.
+const API = (import.meta.env.VITE_PUSH_URL as string | undefined) || withBase("/api/push");
 const HOUR_KEY = "dsa-atlas:reminder-hour";
 export const DEFAULT_HOUR = 9;
 
