@@ -2,9 +2,11 @@
 
 Your DSA notebook: brute force → optimal, time/space complexity graphs, and side-by-side language comparisons for every problem.
 
-Installable PWA (Android, iOS, desktop) that works offline. Notes live on your device, and with a Studia account they follow you to every device. Companion to [Structura](https://structura-web.netlify.app/): problems can link to Structura topics.
+**Live app: [himanshu-mamgain.github.io/dsa-atlas](https://himanshu-mamgain.github.io/dsa-atlas/)**. An installable PWA (Android, iOS, desktop) that works offline. Notes live on your device, and with a Studia account they follow you to every device.
 
-## Features (phase 1)
+Part of **Studia**, with [Structura](https://himanshu-mamgain.github.io/structura/) (system design) and [Schemata](https://himanshu-mamgain.github.io/schemata/) (SQL and databases). One GitHub sign-in on the [Studia site](https://himanshu-mamgain.github.io/studia/) opens all three, and the Studia daily plan mixes problems from here with topics from the other two. Problems can link to Structura topics.
+
+## Features
 
 - **Problems** with difficulty, platform link, topics, patterns and Structura topic links
 - **Approaches**: brute force → better → optimal, each with its key idea and time/space complexity
@@ -16,11 +18,12 @@ Installable PWA (Android, iOS, desktop) that works offline. Notes live on your d
 - **Solve page** for every checklist problem (`?solve=<id>`): the statement from its Notion page, hints (core insight, dry run, edge cases…) folded away until you need them, your own editor (saved on the device), and the reference solutions from your notes, brute force → optimal. "Mark solved" ticks it off and puts it into revision.
 - **Measured complexity**: runs each JavaScript solution (yours and the notes') in a Web Worker on inputs grown from the problem's example, from n = 2 up to about 250,000, on whichever variant is slowest (all equal, sorted, a palindrome, balanced brackets…), and fits O(1) … O(n!) to the work it counts: loop passes, calls, and built-ins like sort and slice. Steps instead of milliseconds, so the answer is the same every run; time is shown beside it. Code in `packages/complexity` (`inputs`, `instrument`, `fit`) and `apps/web/src/measure`.
 - **Company goals**: target a company by a date (GoKwik, Ram Fincorp, ixigo, Cars24, CarDekho, or any), start from your checklist, see the pace per day and what to solve next
-- **The Structura look**: the same dark theme, five tabs along the bottom on phones and in the top bar on desktop, pattern rings and "Up next" tiles on Today
+- **The Studia look**: five tabs along the bottom on phones and in the top bar on desktop, like Structura, with a dark theme and a light one, pattern rings and "Up next" tiles on Today
 - **Backup**: JSON export/import
 - **Studia account** (optional or required, your choice): sign in once with GitHub and your problems, checklist ticks, goals and solutions sync across devices (see below)
 - **Public checklist**: the build publishes `/checklist.json` (ids, titles, tiers and patterns, in order, with a CORS header) for the Studia site's daily plan. No ticks or code, only what the checklist page shows.
-- **Push reminders** (phase 2): a daily notification at your chosen time when problems are due. Only titles and due dates go to the server.
+- **Push reminders**: a daily notification at your chosen time when problems are due, sent by a Supabase Edge Function. Only titles and due dates go to the server.
+- **Notion notes**: your Notion DSA notes built into the app, encrypted with a passphrase, with **Save to Notion** on each problem (see below).
 
 ## Getting started
 
@@ -40,7 +43,7 @@ npm workspaces, TypeScript, React 19, Vite 8, Motion, Recharts, Dexie (IndexedDB
 | Path | What it is |
 | --- | --- |
 | `apps/web` | The PWA: pages, Monaco editor, graphs, service worker |
-| `packages/shared` | Data types shared by the app and (later) the push functions |
+| `packages/shared` | Data types shared by the app and the Edge Functions |
 | `packages/review` | Spaced-repetition logic, shared by the app and the reminder function |
 | `packages/complexity` | Big-O parsing, example parsing, input generation, step counting and curve fitting |
 | `supabase/functions` | Supabase Edge Functions: `dsa-atlas-push` (subscribe, unsubscribe, test), `dsa-atlas-reminders` (hourly timer) and `dsa-atlas-notion-note`; logic in `_shared/`, deployed by `.github/workflows/supabase-functions.yml` |
@@ -58,7 +61,7 @@ npm workspaces, TypeScript, React 19, Vite 8, Motion, Recharts, Dexie (IndexedDB
 ## Roadmap
 
 1. ✅ Problems, approaches, Monaco, offline PWA, complexity graph, compare, spaced repetition
-2. ✅ Push reminders (Supabase Edge Functions + Web Push; were Netlify Functions)
+2. ✅ Push reminders (Supabase Edge Functions and Web Push)
 3. ✅ Run JavaScript in the browser and measure its complexity (Python via Pyodide later)
 4. Chrome extension to capture problems from LeetCode/GFG
 
@@ -91,7 +94,7 @@ GitHub Actions variables (read at build time):
 | Variable | Value |
 | --- | --- |
 | `VITE_SUPABASE_URL` | the Supabase Project URL |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | the publishable key: public by design (row-level security decides what each user may read or write). Leave "Contains secret values" unticked, or Netlify's secrets scan stops the build |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | the publishable key: public by design (row-level security decides what each user may read or write) |
 | `VITE_STUDIA_URL` | `https://himanshu-mamgain.github.io/studia`: sign in and out there |
 | `VITE_REQUIRE_SIGN_IN` | `true` sends signed-out visitors to Studia's login first, then back to the page they asked for. Offline, the app still opens |
 
@@ -103,7 +106,7 @@ separate chunk, loaded only when this browser is signed in or signing in. Tests:
 
 Same setup as Structura. Each deploy copies your Notion DSA page and its sub-pages into the site (`apps/web/scripts/notion.ts`), encrypted with a passphrase because the site is public. The app shows them under **Notion notes**, in Ctrl+K search, and on matching problems (same title, ignoring anything in brackets, or a Notion link from the checklist). The build also refreshes the Master Checklist from Notion (`scripts/notion-checklist.ts`); ticks there apply to problems you haven't ticked or unticked in the app.
 
-**Save to Notion** on a problem seals the note with the notes key and sends it to the `dsa-atlas-notion-note` Edge Function (`VITE_NOTE_URL`; was `netlify/functions/notion-note.mts`), which appends it to *<your DSA page> / Notes from DSA Atlas / <problem>*. It shows up in the app after the next deploy.
+**Save to Notion** on a problem seals the note with the notes key and sends it to the `dsa-atlas-notion-note` Edge Function (`VITE_NOTE_URL`), which appends it to *<your DSA page> / Notes from DSA Atlas / <problem>*. It shows up in the app after the next deploy.
 
 GitHub Actions settings for the build (`NOTION_TOKEN` and `NOTION_PASSPHRASE` as secrets, the rest as variables). Saving back uses the same three values as Supabase function secrets, named `DSA_ATLAS_NOTION_TOKEN`, `DSA_ATLAS_NOTION_ROOT_PAGE_ID` and `DSA_ATLAS_NOTION_PASSPHRASE`:
 
@@ -120,6 +123,12 @@ Without a token both steps are skipped: the app hides notes and keeps the saved 
 
 ## Deployment
 
-Push reminders run on Supabase Edge Functions (`supabase/functions/`), deployed by `.github/workflows/supabase-functions.yml` (Actions variable `SUPABASE_PROJECT_REF`, secret `SUPABASE_ACCESS_TOKEN`). Their secrets live in Supabase (Edge Functions → Secrets): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (from `npx web-push generate-vapid-keys`; one pair for all the Studia apps) and `CRON_SECRET`. Subscriptions are stored in the `push_records` table, and an hourly `pg_cron` timer calls `dsa-atlas-reminders`; both are set up by the studia repo (`supabase/migrations/…_push.sql`, `docs/push.md`). The site finds the functions through `VITE_PUSH_URL` and `VITE_NOTE_URL`.
+**Hosting:** GitHub Pages, at https://himanshu-mamgain.github.io/dsa-atlas/, next to Structura, Schemata and Studia on the same address.
 
-**Hosting:** GitHub Pages, at https://himanshu-mamgain.github.io/dsa-atlas/. `.github/workflows/pages.yml` builds `main` with `BASE_PATH=/dsa-atlas/` (`apps/web/src/base.ts` adds it to root paths) and publishes `apps/web/dist`; `ci.yml` (**Check**) runs the tests and the build on every pull request. Build settings are GitHub Actions variables and secrets. Netlify went down for good in December 2026; push and Save to Notion move to Supabase Edge Functions (`VITE_PUSH_URL`, `VITE_NOTE_URL`).
+- `.github/workflows/pages.yml` builds `main` with `BASE_PATH=/dsa-atlas/` (`apps/web/src/base.ts` adds it to root paths) and publishes `apps/web/dist`.
+- `.github/workflows/ci.yml` (**Check**) runs the tests, the type check, `deno check` on the functions and the build on every pull request. Every change lands through a pull request that passes it.
+- Build settings are GitHub Actions variables and secrets (see the tables above).
+
+**Server functions:** push reminders and Save to Notion run on Supabase Edge Functions (`supabase/functions/`), deployed by `.github/workflows/supabase-functions.yml` (Actions variable `SUPABASE_PROJECT_REF`, secret `SUPABASE_ACCESS_TOKEN`). Their secrets live in Supabase (Edge Functions → Secrets): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (from `npx web-push generate-vapid-keys`; one pair for all the Studia apps) and `CRON_SECRET`. Subscriptions are stored in the `push_records` table, and an hourly `pg_cron` timer calls `dsa-atlas-reminders`; both are set up by the studia repo (`supabase/migrations/…_push.sql`, `docs/push.md`). The site finds the functions through `VITE_PUSH_URL` and `VITE_NOTE_URL`.
+
+Netlify, the old host, went down for good in December 2026.
