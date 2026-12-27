@@ -4,7 +4,7 @@
  * docs/ecosystem.md describes this contract; Structura and Schemata carry the same list.
  */
 
-export type EcoAppId = "structura" | "dsa-atlas" | "schemata";
+export type EcoAppId = "structura" | "dsa-atlas" | "schemata" | "testover";
 
 export interface EcoApp {
   id: EcoAppId;
@@ -36,6 +36,13 @@ export const ECOSYSTEM: EcoApp[] = [
     url: "https://himanshu-mamgain.github.io/schemata",
     tagline: "Databases: SQL editor, interview questions, roadmap",
     color: "#38bdf8",
+  },
+  {
+    id: "testover",
+    name: "testover",
+    url: "https://himanshu-mamgain.github.io/testover",
+    tagline: "Daily DevOps tests from real interview questions",
+    color: "#fb923c",
   },
 ];
 
